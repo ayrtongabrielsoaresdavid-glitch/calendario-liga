@@ -78,7 +78,8 @@ src/
   proxy.ts                          # "porteiro" das rotas (no Next 16 o antigo middleware.ts se chama proxy.ts)
 supabase/
   migrations/                       # TODA mudança de banco = um arquivo .sql aqui
-  seed.sql                          # categorias padrão
+                                    # (inclui as categorias padrão: o seed.sql só roda no banco local)
+  seed.sql                          # dados de teste para o banco local (opcional)
 ```
 
 ## 6. Esquema do banco (resumo)
@@ -87,7 +88,9 @@ supabase/
 - **`categorias`**: `id`, `nome` (único), `cor` (hex), `ativa`
 - **`eventos`**: `id`, `titulo`, `descricao`, `local`, `inicio`, `fim` (`fim >= inicio`), `dia_inteiro`, `categoria_id`, `criado_por`, `atualizado_por`, `criado_em`, `atualizado_em`; índice em `inicio`
 
-**Funções/triggers:** `criar_perfil_novo_usuario()` (após insert em auth.users), `papel_atual()` (security definer, usada nas políticas), `atualizar_timestamp()`, `proteger_ultimo_admin()`.
+**Funções/triggers:** `criar_perfil_novo_usuario()` (após insert em auth.users), `papel_atual()` (security definer, usada nas políticas), `atualizar_timestamp()`, `registrar_aprovacao()` (preenche `aprovado_por/aprovado_em` quando o papel muda), `proteger_ultimo_admin()`, `preencher_autoria_evento()` (preenche `criado_por/atualizado_por` com o usuário real).
+
+O enum é ordenado (`pendente < membro < editor < admin`), então as políticas usam comparações como `papel_atual() >= 'editor'`. Autoria e aprovação são preenchidas **pelo banco**, nunca confiando no que o site envia.
 
 **RLS:**
 | Tabela | Ler | Escrever |
@@ -123,7 +126,7 @@ O Next.js 16 mudou várias APIs. Antes de escrever código de Next, consulte `AG
 
 ## 10. Roadmap
 1. ✅ Instalar Next.js 16 + Tailwind v4 (feito: `index.html` removido, `.env.example` com prefixo `NEXT_PUBLIC_`)
-2. Migrations do banco + RLS + seed de categorias
+2. ✅ Migrations do banco + RLS + categorias padrão (aplicadas no Supabase com `npx supabase db push --remote`)
 3. Login com Google + middleware + tela "aguardando aprovação"
 4. Calendário somente leitura (FullCalendar)
 5. Criar/editar/apagar eventos (editores)
