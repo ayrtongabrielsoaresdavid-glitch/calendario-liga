@@ -1,0 +1,131 @@
+# CLAUDE.md — Calendário Liga Empreendedora (Unicamp)
+
+## ⭐ Regra principal
+**Sempre explique o que fez e por quê, em português simples.**
+O responsável pelo projeto é iniciante em programação, em Claude Code e em banco de dados.
+- Depois de cada mudança, diga: quais arquivos mudou, o que cada mudança faz e por que foi feita assim.
+- Explique termos técnicos na primeira vez que aparecerem (ex.: "RLS = regras no banco que decidem quem pode ler/escrever cada linha").
+- Quando houver uma escolha importante, apresente a recomendação e o motivo antes de executar.
+- Não faça commit, push ou mudança no banco de produção sem o usuário pedir.
+
+---
+
+## 1. Visão do projeto
+Calendário interno da Liga Empreendedora da Unicamp. **Só membros aprovados veem** os eventos; **só editores e admins alteram**. Deve durar várias gestões da Liga.
+
+- **GitHub:** `ayrtongabrielsoaresdavid-glitch/calendario-liga` (branch `main`)
+- **Supabase:** projeto `calendario_liga_empreendedora` (ref `yceoebruxopsjiugilqq`, região sa-east-1)
+- **Vercel:** conectada ao GitHub — push em `main` = deploy de produção; outras branches = preview.
+
+## 2. Stack
+| Peça | Papel |
+|---|---|
+| Next.js 16 (App Router, TypeScript) | Páginas e código de servidor (Server Components + Server Actions) |
+| Tailwind CSS | Estilo |
+| FullCalendar | Desenho do calendário (mês / semana / lista) |
+| Supabase Auth (Google) | Login sem senha própria |
+| Supabase Postgres + RLS | Dados e segurança por linha |
+| Vercel | Hospedagem |
+
+## 3. Papéis e permissões
+| Papel | Ver eventos | Criar/editar/apagar eventos | Aprovar usuários / mudar papéis |
+|---|---|---|---|
+| `pendente` (padrão ao logar) | ❌ | ❌ | ❌ |
+| `membro` | ✅ | ❌ | ❌ |
+| `editor` | ✅ | ✅ | ❌ |
+| `admin` | ✅ | ✅ | ✅ |
+
+- Qualquer conta Google pode fazer login, mas entra como `pendente`.
+- Visitantes sem login não veem nada além da tela de login.
+- Deve haver sempre **pelo menos 2 admins**; o banco impede remover o último.
+- **Primeiro admin:** depois do primeiro login, rodar uma vez no SQL Editor do Supabase:
+  `update perfis set papel = 'admin' where email = '<email>';`
+
+## 4. Arquitetura
+```
+Navegador ──► Vercel (Next.js) ──► Supabase
+                                     ├─ Auth (Google)
+                                     └─ Postgres (tabelas + RLS)
+```
+**Três camadas de proteção (defesa em profundidade):**
+1. **Middleware/proxy do Next.js** — sem login → `/login`; `pendente` → `/aguardando-aprovacao`.
+2. **Server Actions** — conferem o papel antes de gravar (`exigirPapel('editor')`).
+3. **RLS no banco** — a garantia real. Mesmo se alguém burlar o site, o banco recusa.
+
+Esconder botões na tela é só conforto; **nunca** confiar só na interface para segurança.
+
+**Fluxo de novo usuário:** login Google → trigger cria perfil `pendente` → tela "aguardando aprovação" → admin muda o papel em `/admin/usuarios`.
+
+## 5. Estrutura de pastas
+```
+src/
+  app/
+    layout.tsx, page.tsx            # moldura comum; "/" redireciona
+    login/page.tsx                  # botão "Entrar com Google"
+    auth/callback/route.ts          # retorno do login Google
+    aguardando-aprovacao/page.tsx
+    (protegido)/                    # grupo de rotas que exige login + aprovação
+      layout.tsx
+      calendario/page.tsx, actions.ts
+      admin/usuarios/page.tsx, actions.ts
+  components/
+    calendario/                     # Calendario.tsx, FormularioEvento.tsx
+    ui/                             # botões, modais
+  lib/
+    supabase/                       # client.ts (navegador), server.ts (servidor), middleware.ts
+    auth/papeis.ts                  # obterPerfil(), exigirPapel()
+    tipos/database.ts               # gerado por `supabase gen types`
+  proxy.ts                          # "porteiro" das rotas (no Next 16 o antigo middleware.ts se chama proxy.ts)
+supabase/
+  migrations/                       # TODA mudança de banco = um arquivo .sql aqui
+  seed.sql                          # categorias padrão
+```
+
+## 6. Esquema do banco (resumo)
+- **enum `papel_usuario`**: `pendente | membro | editor | admin`
+- **`perfis`**: `id` (= auth.users.id, cascade), `email`, `nome`, `avatar_url`, `papel` (default `pendente`), `aprovado_por`, `aprovado_em`, `criado_em`, `atualizado_em`
+- **`categorias`**: `id`, `nome` (único), `cor` (hex), `ativa`
+- **`eventos`**: `id`, `titulo`, `descricao`, `local`, `inicio`, `fim` (`fim >= inicio`), `dia_inteiro`, `categoria_id`, `criado_por`, `atualizado_por`, `criado_em`, `atualizado_em`; índice em `inicio`
+
+**Funções/triggers:** `criar_perfil_novo_usuario()` (após insert em auth.users), `papel_atual()` (security definer, usada nas políticas), `atualizar_timestamp()`, `proteger_ultimo_admin()`.
+
+**RLS:**
+| Tabela | Ler | Escrever |
+|---|---|---|
+| perfis | própria linha; admin vê todas | só admin muda `papel`; inserção só via trigger |
+| categorias | membro+ | admin |
+| eventos | membro+ | editor+ |
+
+**Futuro (fora do MVP):** eventos recorrentes (RRULE), eventos públicos sem login, auditoria `historico_eventos`, exportar `.ics`.
+
+## 7. Convenções
+- Tabelas e colunas em **português, snake_case** (`eventos`, `criado_em`).
+- Código em **TypeScript**; tipos do banco gerados com `supabase gen types`, nunca escritos à mão.
+- **Banco só muda via migration** em `supabase/migrations/` — nunca editar tabelas direto no painel.
+- **Toda tabela nova nasce com RLS ligado** e políticas explícitas.
+- Datas como `timestamptz`; exibir em `America/Sao_Paulo`.
+- Variáveis de ambiente: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`. A chave anon é pública por design (quem protege é o RLS). A chave **`service_role` nunca** vai para o navegador nem para o git.
+- Nunca commitar `.env*` (exceto `.env.example`).
+- Commits pequenos, mensagem em português descrevendo o porquê.
+
+## 8. Continuidade entre gestões
+- Contas donas de Supabase, Vercel, Google Cloud (OAuth) e GitHub devem ficar numa **conta Google institucional da Liga**, não em e-mail pessoal.
+- Sempre ≥ 2 admins no sistema.
+- O README terá um checklist de **passagem de gestão** (transferir acessos, promover novos admins, rebaixar quem saiu).
+
+## 9. Comandos
+- `npm install` — instala as dependências (depois de clonar o repositório)
+- `npm run dev` — roda o site em http://localhost:3000 enquanto você programa
+- `npm run lint` — procura erros comuns no código
+- `npm run build` — gera a versão de produção (o mesmo que a Vercel faz); rode antes de dar push
+
+O Next.js 16 mudou várias APIs. Antes de escrever código de Next, consulte `AGENTS.md` e os guias em `node_modules/next/dist/docs/`. O `AGENTS.md` é mantido pelo próprio `next dev`: não apague.
+
+## 10. Roadmap
+1. ✅ Instalar Next.js 16 + Tailwind v4 (feito: `index.html` removido, `.env.example` com prefixo `NEXT_PUBLIC_`)
+2. Migrations do banco + RLS + seed de categorias
+3. Login com Google + middleware + tela "aguardando aprovação"
+4. Calendário somente leitura (FullCalendar)
+5. Criar/editar/apagar eventos (editores)
+6. Painel admin de usuários
+7. Deploy final na Vercel + checklist de passagem de gestão no README

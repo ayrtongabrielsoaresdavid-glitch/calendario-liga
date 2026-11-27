@@ -10,3 +10,13 @@ supabase/.branches/
 .vercel
 .env*
 !.env.example
+
+# next.js (build e cache)
+/.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+/coverage
+*.pem
