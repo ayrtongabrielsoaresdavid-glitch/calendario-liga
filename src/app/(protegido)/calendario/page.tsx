@@ -2,7 +2,7 @@
 // legenda); os eventos o próprio calendário busca no navegador, mês a mês.
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { exigirPapel } from "@/lib/auth/papeis";
+import { exigirPapel, temPapel } from "@/lib/auth/papeis";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { Calendario } from "@/components/calendario/Calendario";
 
@@ -23,7 +23,7 @@ export default function PaginaCalendario() {
 }
 
 async function CalendarioComCategorias() {
-  await exigirPapel("membro");
+  const perfil = await exigirPapel("membro");
   const supabase = await criarClienteServidor();
   // O RLS só devolve as categorias para membro, editor ou admin.
   const { data: categorias } = await supabase
@@ -32,5 +32,7 @@ async function CalendarioComCategorias() {
     .eq("ativa", true)
     .order("nome");
 
-  return <Calendario categorias={categorias ?? []} />;
+  return (
+    <Calendario categorias={categorias ?? []} podeEditar={temPapel(perfil.papel, "editor")} />
+  );
 }

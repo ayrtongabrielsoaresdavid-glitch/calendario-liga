@@ -1,6 +1,30 @@
 // Funções de data. Todo o calendário mostra o horário de Brasília,
 // não importa o fuso do computador de quem está vendo.
+//
+// Temporal é a nova API de datas do JavaScript (aqui via polyfill, que já
+// vem com o FullCalendar). Ela converte fusos corretamente, inclusive se
+// o Brasil voltar a ter horário de verão.
+import { Temporal } from "temporal-polyfill";
+
 export const FUSO = "America/Sao_Paulo";
+
+/** Instante (ISO) → "AAAA-MM-DDTHH:mm" no horário de Brasília (para <input type="datetime-local">). */
+export function paraEntradaDataHora(iso: string): string {
+  return Temporal.Instant.from(new Date(iso).toISOString())
+    .toZonedDateTimeISO(FUSO)
+    .toPlainDateTime()
+    .toString({ smallestUnit: "minute" });
+}
+
+/** "AAAA-MM-DDTHH:mm" digitado (horário de Brasília) → instante ISO para o banco. */
+export function deEntradaDataHora(valor: string): string {
+  return Temporal.PlainDateTime.from(valor).toZonedDateTime(FUSO).toInstant().toString();
+}
+
+/** "AAAA-MM-DD" → instante ISO da meia-noite desse dia em Brasília. */
+export function deEntradaDia(dia: string): string {
+  return Temporal.PlainDate.from(dia).toZonedDateTime({ timeZone: FUSO }).toInstant().toString();
+}
 
 /** "2026-12-01" de uma data, no fuso de Brasília. */
 export function diaNoFuso(data: Date | string): string {

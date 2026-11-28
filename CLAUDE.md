@@ -22,7 +22,7 @@ Calendário interno da Liga Empreendedora da Unicamp. **Só membros aprovados ve
 |---|---|
 | Next.js 16 (App Router, TypeScript) | Páginas e código de servidor (Server Components + Server Actions) |
 | Tailwind CSS | Estilo |
-| FullCalendar | Desenho do calendário (mês / semana / lista) |
+| FullCalendar 7 (`@fullcalendar/react`, tema "forma") | Desenho do calendário (mês / semana / lista) |
 | Supabase Auth (Google) | Login sem senha própria |
 | Supabase Postgres + RLS | Dados e segurança por linha |
 | Vercel | Hospedagem |
@@ -69,7 +69,7 @@ src/
       calendario/page.tsx, actions.ts
       admin/usuarios/page.tsx, actions.ts
   components/
-    calendario/                     # Calendario.tsx, FormularioEvento.tsx
+    calendario/                     # Calendario.tsx, DetalhesEvento.tsx, FormularioEvento.tsx
     ui/                             # botões, modais
   lib/
     supabase/                       # client.ts (navegador), server.ts (servidor), proxy.ts (lógica do porteiro)
@@ -107,7 +107,10 @@ O enum é ordenado (`pendente < membro < editor < admin`), então as políticas 
 - Código em **TypeScript**; tipos do banco gerados com `supabase gen types`, nunca escritos à mão.
 - **Banco só muda via migration** em `supabase/migrations/` — nunca editar tabelas direto no painel.
 - **Toda tabela nova nasce com RLS ligado** e políticas explícitas.
-- Datas como `timestamptz`; exibir em `America/Sao_Paulo`.
+- Datas como `timestamptz`; exibir em `America/Sao_Paulo` (funções em `src/lib/datas.ts`).
+- **Eventos de dia inteiro** (`dia_inteiro = true`): `inicio` = 00:00 do primeiro dia e `fim` = 00:00 do **último** dia (inclusivo), ambos no horário de Brasília. O componente do calendário converte para o "fim exclusivo" que o FullCalendar espera (soma 1 dia).
+- **FullCalendar 7**: plugins vêm de subcaminhos de `@fullcalendar/react` (`/daygrid`, `/timegrid`, `/list`). Não instalar os pacotes da v6 (`@fullcalendar/core`, `@fullcalendar/daygrid`…). Os eventos são buscados no navegador pelo período visível; o RLS filtra o acesso.
+- **Gravar eventos** só via Server Actions em `src/app/(protegido)/calendario/actions.ts` (`salvarEvento`, `apagarEvento`): cada uma chama `exigirPapel('editor')`, valida os campos no servidor e converte as datas do formulário (horário de Brasília) para instantes com `src/lib/datas.ts`. Erros do banco viram mensagens em português.
 - Variáveis de ambiente: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`. A chave anon é pública por design (quem protege é o RLS). A chave **`service_role` nunca** vai para o navegador nem para o git.
 - Nunca commitar `.env*` (exceto `.env.example`).
 - Commits pequenos, mensagem em português descrevendo o porquê.
@@ -133,8 +136,8 @@ O Next.js 16 mudou várias APIs. Antes de escrever código de Next, consulte `AG
 ## 10. Roadmap
 1. ✅ Instalar Next.js 16 + Tailwind v4 (feito: `index.html` removido, `.env.example` com prefixo `NEXT_PUBLIC_`)
 2. ✅ Migrations do banco + RLS + categorias padrão (aplicadas no Supabase com `npx supabase db push --remote`)
-3. Login com Google + proxy + tela "aguardando aprovação" (código pronto; falta ativar o Google no Supabase e cadastrar as variáveis na Vercel)
-4. Calendário somente leitura (FullCalendar)
-5. Criar/editar/apagar eventos (editores)
+3. ✅ Login com Google + proxy + tela "aguardando aprovação" + página pública /privacidade (no ar; falta publicar o app no Google Cloud, hoje em modo de teste)
+4. ✅ Calendário somente leitura (FullCalendar 7: mês, semana, lista; janela de detalhes; legenda de categorias)
+5. ✅ Criar/editar/apagar eventos (editores): botão "Novo evento", arrastar no calendário, Editar/Apagar nos detalhes (testado gravando no banco)
 6. Painel admin de usuários
 7. Deploy final na Vercel + checklist de passagem de gestão no README
