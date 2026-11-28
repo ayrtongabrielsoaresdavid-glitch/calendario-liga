@@ -72,8 +72,9 @@ src/
     calendario/                     # Calendario.tsx, FormularioEvento.tsx
     ui/                             # botões, modais
   lib/
-    supabase/                       # client.ts (navegador), server.ts (servidor), middleware.ts
-    auth/papeis.ts                  # obterPerfil(), exigirPapel()
+    supabase/                       # client.ts (navegador), server.ts (servidor), proxy.ts (lógica do porteiro)
+    auth/papeis.ts                  # obterPerfil(), exigirPapel(), temPapel()
+    auth/acoes.ts                   # Server Action sair()
     tipos/database.ts               # gerado por `supabase gen types`
   proxy.ts                          # "porteiro" das rotas (no Next 16 o antigo middleware.ts se chama proxy.ts)
 supabase/
@@ -122,12 +123,17 @@ O enum é ordenado (`pendente < membro < editor < admin`), então as políticas 
 - `npm run lint` — procura erros comuns no código
 - `npm run build` — gera a versão de produção (o mesmo que a Vercel faz); rode antes de dar push
 
+- `npx supabase db push --remote` — aplica migrations novas no banco de produção (pedir autorização antes)
+- `npx supabase gen types --lang typescript --remote --schema public > src/lib/tipos/database.ts` — regenera os tipos do banco depois de cada migration
+
 O Next.js 16 mudou várias APIs. Antes de escrever código de Next, consulte `AGENTS.md` e os guias em `node_modules/next/dist/docs/`. O `AGENTS.md` é mantido pelo próprio `next dev`: não apague.
+
+**Cache Components está ligado** (`cacheComponents: true`). Na prática: todo componente que lê a sessão/cookies ou dados do usuário precisa ficar dentro de um `<Suspense>`, e **nunca** usar `"use cache"` em consultas ao Supabase que dependem de quem está logado (o resultado de uma pessoa poderia vazar para outra). Na sessão, use `supabase.auth.getClaims()` (verifica a assinatura), nunca `getSession()`.
 
 ## 10. Roadmap
 1. ✅ Instalar Next.js 16 + Tailwind v4 (feito: `index.html` removido, `.env.example` com prefixo `NEXT_PUBLIC_`)
 2. ✅ Migrations do banco + RLS + categorias padrão (aplicadas no Supabase com `npx supabase db push --remote`)
-3. Login com Google + middleware + tela "aguardando aprovação"
+3. Login com Google + proxy + tela "aguardando aprovação" (código pronto; falta ativar o Google no Supabase e cadastrar as variáveis na Vercel)
 4. Calendário somente leitura (FullCalendar)
 5. Criar/editar/apagar eventos (editores)
 6. Painel admin de usuários
