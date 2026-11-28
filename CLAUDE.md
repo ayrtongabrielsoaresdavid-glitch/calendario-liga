@@ -38,8 +38,10 @@ Calendário interno da Liga Empreendedora da Unicamp. **Só membros aprovados ve
 - Qualquer conta Google pode fazer login, mas entra como `pendente`.
 - Visitantes sem login não veem nada além da tela de login.
 - Deve haver sempre **pelo menos 2 admins**; o banco impede remover o último.
-- **Primeiro admin:** depois do primeiro login, rodar uma vez no SQL Editor do Supabase:
+- **Aprovar pessoas e mudar papéis:** pelo site, em `/admin/usuarios` (só admins). Pendentes aparecem no topo, e o link "Usuários" mostra quantos aguardam.
+- **Primeiro admin** (só se o banco for recriado do zero): depois do primeiro login, rodar uma vez no SQL Editor do Supabase:
   `update perfis set papel = 'admin' where email = '<email>';`
+- Para tirar o acesso de alguém, mude o papel para `pendente`.
 
 ## 4. Arquitetura
 ```
@@ -67,13 +69,14 @@ src/
     (protegido)/                    # grupo de rotas que exige login + aprovação
       layout.tsx
       calendario/page.tsx, actions.ts
-      admin/usuarios/page.tsx, actions.ts
+      admin/usuarios/page.tsx, actions.ts, SeletorPapel.tsx
   components/
     calendario/                     # Calendario.tsx, DetalhesEvento.tsx, FormularioEvento.tsx
     ui/                             # botões, modais
   lib/
     supabase/                       # client.ts (navegador), server.ts (servidor), proxy.ts (lógica do porteiro)
-    auth/papeis.ts                  # obterPerfil(), exigirPapel(), temPapel()
+    auth/papeis.ts                  # obterPerfil(), exigirPapel() — só servidor
+    auth/papeis-comum.ts            # Papel, NOME_DO_PAPEL, temPapel() — servidor e navegador
     auth/acoes.ts                   # Server Action sair()
     tipos/database.ts               # gerado por `supabase gen types`
   proxy.ts                          # "porteiro" das rotas (no Next 16 o antigo middleware.ts se chama proxy.ts)
@@ -133,11 +136,13 @@ O Next.js 16 mudou várias APIs. Antes de escrever código de Next, consulte `AG
 
 **Cache Components está ligado** (`cacheComponents: true`). Na prática: todo componente que lê a sessão/cookies ou dados do usuário precisa ficar dentro de um `<Suspense>`, e **nunca** usar `"use cache"` em consultas ao Supabase que dependem de quem está logado (o resultado de uma pessoa poderia vazar para outra). Na sessão, use `supabase.auth.getClaims()` (verifica a assinatura), nunca `getSession()`.
 
+Componentes com `"use client"` **não podem importar** `src/lib/auth/papeis.ts` nem `src/lib/supabase/server.ts` (usam cookies do servidor). Para nomes e comparação de papéis no navegador, use `papeis-comum.ts`. Depois de uma Server Action que muda dados exibidos pelo servidor, chame `refresh()` de `next/cache`.
+
 ## 10. Roadmap
 1. ✅ Instalar Next.js 16 + Tailwind v4 (feito: `index.html` removido, `.env.example` com prefixo `NEXT_PUBLIC_`)
 2. ✅ Migrations do banco + RLS + categorias padrão (aplicadas no Supabase com `npx supabase db push --remote`)
-3. ✅ Login com Google + proxy + tela "aguardando aprovação" + página pública /privacidade (no ar; falta publicar o app no Google Cloud, hoje em modo de teste)
+3. ✅ Login com Google + proxy + tela "aguardando aprovação" + página pública /privacidade (app OAuth do Google publicado "Em produção", tipo Externo, contato ligaempreendedora@gmail.com; marca não verificada de propósito: exigiria domínio próprio)
 4. ✅ Calendário somente leitura (FullCalendar 7: mês, semana, lista; janela de detalhes; legenda de categorias)
 5. ✅ Criar/editar/apagar eventos (editores): botão "Novo evento", arrastar no calendário, Editar/Apagar nos detalhes (testado gravando no banco)
-6. Painel admin de usuários
+6. ✅ Painel admin de usuários (`/admin/usuarios`: lista, pendentes em destaque, mudar papel; aviso se houver menos de 2 admins)
 7. Deploy final na Vercel + checklist de passagem de gestão no README

@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { BotaoSair } from "@/components/ui/BotaoSair";
 import { exigirPapel, NOME_DO_PAPEL } from "@/lib/auth/papeis";
+import { criarClienteServidor } from "@/lib/supabase/server";
 
 export default function LayoutProtegido({ children }: { children: ReactNode }) {
   return (
@@ -29,14 +30,35 @@ async function MenuUsuario() {
   // Segunda camada de proteção (a primeira é o proxy): sem papel de
   // membro ou superior, a pessoa é redirecionada.
   const perfil = await exigirPapel("membro");
+
+  // Para admins: quantas pessoas aguardam aprovação (aparece no link).
+  // "head: true" pede só a contagem, sem trazer os dados.
+  let pendentes = 0;
+  if (perfil.papel === "admin") {
+    const supabase = await criarClienteServidor();
+    const { count } = await supabase
+      .from("perfis")
+      .select("id", { count: "exact", head: true })
+      .eq("papel", "pendente");
+    pendentes = count ?? 0;
+  }
+
   return (
     <div className="flex items-center gap-3">
       {perfil.papel === "admin" && (
         <Link
           href="/admin/usuarios"
-          className="text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+          className="flex items-center gap-1.5 text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
         >
           Usuários
+          {pendentes > 0 && (
+            <span
+              className="rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-semibold text-white"
+              title={`${pendentes} aguardando aprovação`}
+            >
+              {pendentes}
+            </span>
+          )}
         </Link>
       )}
       <span className="hidden text-sm text-zinc-600 sm:inline dark:text-zinc-400">

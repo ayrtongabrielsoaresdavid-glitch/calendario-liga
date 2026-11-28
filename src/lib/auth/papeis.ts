@@ -5,26 +5,15 @@ import { redirect } from "next/navigation";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Database } from "@/lib/tipos/database";
 
-export type Papel = Database["public"]["Enums"]["papel_usuario"];
+import { temPapel, type Papel } from "./papeis-comum";
+
+// Reexporta para quem já importava daqui (páginas do servidor).
+export { NOME_DO_PAPEL, temPapel, type Papel } from "./papeis-comum";
+
 export type Perfil = Pick<
   Database["public"]["Tables"]["perfis"]["Row"],
   "id" | "email" | "nome" | "avatar_url" | "papel"
 >;
-
-// Mesma ordem do enum no banco: pendente < membro < editor < admin.
-const ORDEM: Papel[] = ["pendente", "membro", "editor", "admin"];
-
-export const NOME_DO_PAPEL: Record<Papel, string> = {
-  pendente: "Pendente",
-  membro: "Membro",
-  editor: "Editor",
-  admin: "Admin",
-};
-
-/** true se `atual` é igual ou superior a `minimo` (ex.: admin ≥ editor). */
-export function temPapel(atual: Papel, minimo: Papel) {
-  return ORDEM.indexOf(atual) >= ORDEM.indexOf(minimo);
-}
 
 /**
  * Perfil de quem está logado, ou null se ninguém estiver.
