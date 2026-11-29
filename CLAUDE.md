@@ -121,7 +121,8 @@ O enum é ordenado (`pendente < membro < editor < admin`), então as políticas 
 ## 8. Continuidade entre gestões
 - Contas donas de Supabase, Vercel, Google Cloud (OAuth) e GitHub devem ficar numa **conta Google institucional da Liga**, não em e-mail pessoal.
 - Sempre ≥ 2 admins no sistema.
-- O README terá um checklist de **passagem de gestão** (transferir acessos, promover novos admins, rebaixar quem saiu).
+- O README traz o checklist de **passagem de gestão**, a tabela de onde fica cada conta e a solução de problemas comuns. Ao mudar algo nas contas ou no fluxo de acesso, **atualize o README também**: ele é o manual de quem não programa.
+- Situação atual (nov/2026): Google Cloud já na conta da Liga; Vercel (time pessoal "AG"), Supabase (org "CD Laser CRM") e GitHub (conta pessoal, repositório público) ainda precisam ser transferidos.
 
 ## 9. Comandos
 - `npm install` — instala as dependências (depois de clonar o repositório)
@@ -145,4 +146,4 @@ Componentes com `"use client"` **não podem importar** `src/lib/auth/papeis.ts` 
 4. ✅ Calendário somente leitura (FullCalendar 7: mês, semana, lista; janela de detalhes; legenda de categorias)
 5. ✅ Criar/editar/apagar eventos (editores): botão "Novo evento", arrastar no calendário, Editar/Apagar nos detalhes (testado gravando no banco)
 6. ✅ Painel admin de usuários (`/admin/usuarios`: lista, pendentes em destaque, mudar papel; aviso se houver menos de 2 admins)
-7. Deploy final na Vercel + checklist de passagem de gestão no README
+7. ✅ Deploy final na Vercel + README com checklist de passagem de gestão (pendente, fora do código: transferir Vercel, Supabase e GitHub para contas da Liga, ver README seção 3)
