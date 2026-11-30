@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:banco": "node supabase/testes/testar-rls.mjs"
   },
   "dependencies": {
     "@fullcalendar/react": "^7.1.5",
@@ -18,6 +19,7 @@
     "temporal-polyfill": "^1.0.8"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

@@ -123,6 +123,7 @@ Antes de enviar mudanças, rode `npm run lint` e `npm run build`. Se os dois pas
 
 ### Regras importantes
 - **Banco de dados:** toda mudança de estrutura vira um arquivo novo em `supabase/migrations/`. Nunca altere tabelas direto pelo painel.
+  - Antes de aplicar, rode `npm run test:banco`. Ele testa, num banco temporário, se cada papel continua podendo só o que deve: membro não edita, último admin protegido, e assim por diante. Se algum teste falhar, **não aplique**.
   - Para aplicar no banco: `npx supabase db push --remote`.
   - Depois, regenere os tipos: `npx supabase gen types --lang typescript --remote --schema public > src/lib/tipos/database.ts`.
 - **Segurança:** quem protege os dados é o **RLS**, um conjunto de regras dentro do banco que decide quem lê ou altera cada linha. Toda tabela nova precisa nascer com RLS ligado.

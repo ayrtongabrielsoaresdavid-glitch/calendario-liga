@@ -83,7 +83,7 @@ src/
 supabase/
   migrations/                       # TODA mudança de banco = um arquivo .sql aqui
                                     # (inclui as categorias padrão: o seed.sql só roda no banco local)
-  seed.sql                          # dados de teste para o banco local (opcional)
+  testes/testar-rls.mjs             # testes de segurança do banco (npm run test:banco)
 ```
 
 ## 6. Esquema do banco (resumo)
@@ -130,6 +130,7 @@ O enum é ordenado (`pendente < membro < editor < admin`), então as políticas 
 - `npm run lint` — procura erros comuns no código
 - `npm run build` — gera a versão de produção (o mesmo que a Vercel faz); rode antes de dar push
 
+- `npm run test:banco` — testa as regras de segurança do banco (RLS, triggers, permissões) num Postgres temporário em memória, aplicando todas as migrations. **Rode sempre antes de `db push`.** Ao criar uma regra nova no banco, adicione testes em `supabase/testes/testar-rls.mjs`.
 - `npx supabase db push --remote` — aplica migrations novas no banco de produção (pedir autorização antes)
 - `npx supabase gen types --lang typescript --remote --schema public > src/lib/tipos/database.ts` — regenera os tipos do banco depois de cada migration
 
